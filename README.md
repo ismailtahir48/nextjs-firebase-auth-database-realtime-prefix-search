@@ -1,36 +1,88 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+## Overview
 
-## Getting Started
+Minimal studio portal built with **Next.js 16 (React 19)**, Tailwind CSS, and shadcn UI. It provides:
 
-First, run the development server:
+- Business registration that creates a Firebase Auth user and stores metadata in the Firebase Realtime Database
+- Customer registration experience with **real-time, prefix-based search** over businesses (command palette autocomplete backed by Realtime Database queries)
+- Polished dark UI to mirror the provided design references
+
+## Demo
+
+### Business Registration
+
+![Business registration flow](BusinessRegistration.gif)
+
+### Customer Registration & Search
+
+![Customer registration flow](CustomerRegistration.gif)
+
+This screen demonstrates the real-time prefix filtering used by the search palette.
+
+### Database Snapshot
+
+![Realtime Database after seeding](DatabaseFinal.gif)
+
+## Firebase Configuration
+
+Create a Firebase project, enable **Email/Password** authentication, and create a **Realtime Database** (Database → Realtime Database → Create Database). Add the following variables to `.env.local` (never commit this file):
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+NEXT_PUBLIC_FIREBASE_API_KEY=your-api-key
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=your-project-id
+NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=your-project.appspot.com
+NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=your-sender-id
+NEXT_PUBLIC_FIREBASE_APP_ID=your-app-id
+# Optional if you need the RTDB
+NEXT_PUBLIC_FIREBASE_DATABASE_URL=https://your-project.firebaseio.com
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Use permissive Realtime Database rules while testing, then tighten them. Example:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```json
+{
+  "rules": {
+    ".read": "auth != null",
+    ".write": "auth != null"
+  }
+}
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The registration flow writes to `businesses/{uid}` with the structure:
 
-## Learn More
+```json
+{
+  "businessId": "firebase-auth-uid",
+  "name": "Your Business Name",
+  "searchName": "your business name",
+  "email": "owner@studio.com",
+  "createdAt": 17123456789
+}
+```
 
-To learn more about Next.js, take a look at the following resources:
+The registration flow creates this record automatically.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Local Development
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm install
+npm run dev
+# optional: seed demo businesses
+npm run seed:businesses
+```
 
-## Deploy on Vercel
+Visit [http://localhost:3000](http://localhost:3000) to access the landing screen, then try the `/register` (business) and `/login` (customer registration) flows.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Tech Stack
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Next.js 16 App Router with React server components
+- Tailwind CSS v4 + shadcn UI primitives
+- Firebase Auth + Realtime Database
+- Lucide icons and Radix primitives for accessible UI
+
+## Next Steps
+
+- Wire up the forgot-password route to Firebase password reset emails.
+- Add role-based routing after login (e.g., redirect to dashboards).
+- Harden Realtime Database rules for multi-tenant data segregation.
+
